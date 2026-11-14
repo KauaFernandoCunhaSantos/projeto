@@ -8,17 +8,21 @@ export default function CadastroEditar(props){
 
     function enviar(){
        
-
+        if(!(Number.isNaN(Number(cpf))||cpf.length!=11)){
+        
         let cliente = {
             nome:nome,
-            cpf:cpf,
+            cpf:formatarCPF(cpf)
         }
         if(props.cliente){
             cliente.id = props.cliente.id
         }
-        props.onEnviar(cliente)
-        //console.log(produto)
+        props.onEnviar(cliente)}
     }
+    function formatarCPF(cpfBruto) {
+      return cpfBruto.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+}
+
     return<>
         <Dialog open fullWidth>
             <form action={enviar}>
@@ -30,11 +34,11 @@ export default function CadastroEditar(props){
                     
                         <Stack>
                          <TextField label="Nome" variant="standard" type="text"  required value={nome} onChange={(evento)=>setNome(evento.target.value)}/>
-                         <TextField label="cpf" variant="standard" type="text" required value={cpf} onChange={(evento)=>setCpf(evento.target.value)}/>
+                         <TextField label="cpf" variant="standard" type="text" required value={cpf} onChange={(evento)=>setCpf(evento.target.value)} error={Number.isNaN(Number(cpf))||(cpf.length!=11&&cpf.length>0)}/>
                         </Stack>
                     
                 
-
+            {(Number.isNaN(Number(cpf))||(cpf.length!=11&&cpf.length>0))&&<Typography color="error">CPF invalido</Typography>}
             </DialogContent>
             <DialogActions>
                 <Button color="warning" onClick={props.onCancelar} type="button"> Cancelar</Button>

@@ -48,7 +48,7 @@ export default function Produtos() {
         let retorno = await api.delete(`/produtos/${id}`)
         }
         catch(erro){
-            console.log(erro.name)
+            alert("não foi possivel deletar, "+erro.name)
         }
         finally{
             BuscarBanco()
@@ -67,7 +67,7 @@ export default function Produtos() {
         }
         }catch(erro)
         {
-            console.log(erro.nome)
+            alert("não foi possivel enviar dados, "+ erro.name)
         }
         finally{
             setProdutoEditar(null)
@@ -78,9 +78,13 @@ export default function Produtos() {
 
     //iniciar edição
     async function iniciarEdicao(id){
+        try{
         let retorno = await api.get(`/produtos/${id}`)
         setProdutoEditar(retorno.data)
         setShowCadastroEditar(true)
+        }catch(erro){
+              alert("não foi possivel editar, "+ erro.name)
+        }
         
     }
     return <>
