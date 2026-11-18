@@ -11,10 +11,16 @@ export default function Clientes() {
     const [clientePesquisar, setClientePesquisar] = useState(null)
     const [showCadastroEditar, setShowCadastroEditar] = useState(false)
     const [clienteEditar, setClienteEditar] = useState(false)
+    
     async function BuscarBanco() {
         let params = { _page: pagina, _per_page: 5 }
         if(clientePesquisar){
-             params["nome:contains"]=clientePesquisar;
+            let pesquisa = clientePesquisar.replace(/\D/g, "")
+            if(pesquisa == ""){
+             params["nome:contains"]=clientePesquisar;}
+            else{
+            params["cpf:contains"]=clientePesquisar
+            }
         }
         try{
         let retorno = await api.get("/clientes", { params: params })
