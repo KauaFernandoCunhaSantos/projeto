@@ -1,35 +1,106 @@
-import { useEffect, useState } from "react";
-import api from "../../services/api";
-import Tabela from "./tabela";
+import { useEffect, useState } from "react"
+import api from "../../services/api"
+import { Box, Button, LinearProgress, Stack, TextField } from "@mui/material"
+import Tabela from "./tabela"
 
-export default function Vendas(){
+export default function vendas() {
+    const [vendas, setVendas] = useState([])
+    const [totalPaginas, setTotalPaginas] = useState(1)
     const [pagina, setPagina] = useState(1)
     const [vendaPesquisar, setVendaPesquisar] = useState(null)
-    const [totalPaginas, setTotalPaginas] = useState(0)
-    const [vendas, setVendas] = useState([])
+    const [showCadastroEditar, setShowCadastroEditar] = useState(false)
+    const [vendaEditar, setVendaEditar] = useState(false)
     async function BuscarBanco() {
         let params = { _page: pagina, _per_page: 5 }
-        // if(vendaPesquisar){
-        //      params["id:contains"]=vendaPesquisar;}
-        
+        if(vendaPesquisar){
+             params["nome:contains"]=vendaPesquisar;
+        }
         try{
         let retorno = await api.get("/vendas", { params: params })
         setTotalPaginas(retorno.data.pages)
         setVendas(retorno.data.data)
-        console.log(vendas)
+        console.log(retorno.data.data)
         }
         catch(erro){
             console.log(erro.name)
-        }}
+        }
+    }
 
-        useEffect(()=>{
+    useEffect(() => {
+        BuscarBanco()
+    }, [pagina, vendaPesquisar])
+
+    if(!vendas){
+      return<LinearProgress/>
+    }
+    function mudarPagina(novaPagina){
+        setPagina(novaPagina)
+    }
+    function onPesquisar(appData){
+        setVendaPesquisar(appData.get("venda"))
+        
+    }
+
+    //excluir
+    async function deletar(id){
+        try{
+        let retorno = await api.delete(`/vendas/${id}`)
+        }
+        catch(erro){
+            alert("não foi possivel deletar, "+erro.name)
+        }
+        finally{
             BuscarBanco()
-        }, [pagina, vendaPesquisar])
-    
-    return<>
-    <h1>vendas</h1>
-    <Tabela
-    vendas={vendas}
-    />
+        }
+    }
+    //enviar cadastro ou editar
+    async function enviar(venda){
+        //enviar
+        try{if(venda.id){
+            console.log("tem id")
+            let retorno = await api.put(`/vendas/${venda.id}`, venda)
+           
+        }else{
+            let retorno = await api.post(`/vendas`, venda)
+            console.log("não tem id")
+        }
+        }catch(erro)
+        {
+            alert("não foi possivel enviar dados, "+ erro.name)
+        }
+        finally{
+            setVendaEditar(null)
+            setShowCadastroEditar(false)
+            BuscarBanco()
+        }
+    }
+
+    //iniciar edição
+    async function iniciarEdicao(id){
+        try{
+        let retorno = await api.get(`/vendas/${id}`)
+        setVendaEditar(retorno.data)
+        setShowCadastroEditar(true)
+        }catch(erro){
+              alert("não foi possivel editar, "+ erro.name)
+        }
+        
+    }
+    return <>
+    <Stack direction={"row"} sx={{justifyContent:"space-between", alignItems:"end"}}>
+        <Stack><h1>vendas</h1>
+        <Button onClick={()=>setShowCadastroEditar(true)}>Adicionar venda</Button>
+        </Stack>
+        <form action={onPesquisar}>
+        <TextField label="Pesquisar" variant="standard" name="venda"/>
+        </form>
+    </Stack>
+        <Tabela vendas={vendas}
+                pagina={pagina}
+                onMudarPagina={mudarPagina}
+                totalPaginas={totalPaginas}
+                onDeletar={deletar}
+                onEditar={iniciarEdicao}
+        />
     </>
 }
