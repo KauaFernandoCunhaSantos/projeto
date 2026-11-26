@@ -3,41 +3,53 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import EditSquareIcon from '@mui/icons-material/EditSquare';
 import { useEffect, useState } from "react";
 import api from "../../services/api";
-export default function Tabela(props){
+export default function Tabela(props) {
     const [vendaDeletar, setVendaDeletar] = useState(null)
     const [clientes, setClientes] = useState([])
+    const [produtos, setProdutos] = useState([])
 
-  async function buscarNomes() {try{
-  let promessas = props.vendas.map(async (venda) => {
-    let retorno = await api.get(`/clientes/${venda.idCliente}`)
-    return retorno.data
-  })
+    async function buscarNomes() {
+        try {
+            let promessas = props.vendas.map(async (venda) => {
+                let retorno = await api.get(`/clientes/${venda.idCliente}`)
+                return retorno.data
+            })
 
-  let nomes = await Promise.all(promessas)
-  setClientes(nomes)
-  console.log(nomes)
-}catch(erro){
-    console.log(erro.nome)
-}
+            let nomes = await Promise.all(promessas)
+            setClientes(nomes)
+            console.log(nomes)
+        } catch (erro) {
+            console.log(erro.nome)
+        }
 
-}
+    }
+    async function buscarProdutos() {
+        try {
+            let retorno = await api.get(`/produtos`)
+            setProdutos(retorno.data)
+        } catch (erro) {
+            console.log(erro.message || erro);
+        }
+    }
 
-useEffect(() => {
-        buscarNomes()
+    useEffect(() => {
+        buscarNomes();
+        buscarProdutos()
     }, [props.vendas])
-    
-    return<>
-    
-    {vendaDeletar&&<Dialog open >
+
+    return <>
+
+        {vendaDeletar && <Dialog open >
             <DialogTitle>Confirmação de exclusão</DialogTitle>
             <DialogContent>
                 <DialogContentText>Tem certeza que quer excluir a venda {vendaDeletar.id}?</DialogContentText>
             </DialogContent>
             <DialogActions>
-                <Button color="error" onClick={()=>{props.onDeletar(vendaDeletar.id)
+                <Button color="error" onClick={() => {
+                    props.onDeletar(vendaDeletar.id)
                     setVendaDeletar(null)
                 }}>Confirmar</Button>
-                <Button onClick={()=>setVendaDeletar(null)}>Cancelar</Button>
+                <Button onClick={() => setVendaDeletar(null)}>Cancelar</Button>
             </DialogActions>
         </Dialog>}
         <Button onClick={buscarNomes}>so pra testar</Button>
@@ -45,22 +57,59 @@ useEffect(() => {
             <TableHead>
                 <TableRow>
                     <TableCell>ID</TableCell>
+                    <TableCell>Data e hora</TableCell>
+
                     <TableCell>Cliente</TableCell>
+                    <TableCell>Quantidade de itens</TableCell>
+                    <TableCell>Total</TableCell>
                     <TableCell>Produtos</TableCell>
                 </TableRow>
             </TableHead>
             <TableBody>
-                {props.vendas.map((venda)=><TableRow key={venda.id}>
-                    <TableCell>{venda.id}</TableCell>
-                    <TableCell>{clientes.find((cliente) => cliente.id === venda.idCliente)?.nome}</TableCell>
-                    
-                </TableRow>)}
+                {props.vendas.map((venda) => {
+                    let quantidadeTotal = venda.produtos.reduce(
+                        (total, produto) => total + (Number(produto.quantidade) || 0),
+                        0
+                    )
+
+                    let dataHora = venda.data
+                        ? new Date(venda.data).toLocaleString("pt-BR", {
+                            dateStyle: "short",
+                            timeStyle: "short",
+                            timeZone: "America/Sao_Paulo",
+                        })
+                        : ""
+
+                    let valorTotal = venda.produtos.reduce((acc, item) => {
+                        const produtoInfo = produtos.find((produto) => produto.id === item.idProduto);
+                        const precoUnitario = Number(produtoInfo?.valor) || 0;
+                        const quantidade = Number(item.quantidade) || 0;
+                        return acc + precoUnitario * quantidade;
+                    }, 0);
+
+                    let valorFormatado = valorTotal.toLocaleString("pt-BR", {
+                        style: "currency",
+                        currency: "BRL",
+                    });
+                    console.log(valorTotal)
+                    return (
+                        <TableRow key={venda.id}>
+                            <TableCell>{venda.id}</TableCell>
+                            <TableCell>{dataHora}</TableCell>
+                            <TableCell>
+                                {clientes.find((cliente) => cliente.id === venda.idCliente)?.nome}
+                            </TableCell>
+                            <TableCell>{quantidadeTotal}</TableCell>
+                            <TableCell>{valorFormatado}</TableCell>
+                        </TableRow>
+                    );
+                })}
             </TableBody>
-            
-               
-            
+
+
+
         </Table>
-         <Pagination count={props.totalPaginas} page={props.pagina} onChange={(evento, novaPagina)=>props.onMudarPagina(novaPagina)}/>
+        <Pagination count={props.totalPaginas} page={props.pagina} onChange={(evento, novaPagina) => props.onMudarPagina(novaPagina)} />
 
     </>
 }
