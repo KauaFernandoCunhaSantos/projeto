@@ -3,11 +3,12 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import EditSquareIcon from '@mui/icons-material/EditSquare';
 import { useEffect, useState } from "react";
 import api from "../../services/api";
+import Produtos from "./produtos";
 export default function Tabela(props) {
     const [vendaDeletar, setVendaDeletar] = useState(null)
     const [clientes, setClientes] = useState([])
     const [produtos, setProdutos] = useState([])
-
+    const [vendaProdutos, setVendaProdutos] = useState(false)
     async function buscarNomes() {
         try {
             let promessas = props.vendas.map(async (venda) => {
@@ -38,7 +39,13 @@ export default function Tabela(props) {
     }, [props.vendas])
 
     return <>
-
+        {vendaProdutos && (
+    <Produtos
+        venda={vendaProdutos}
+        produtos={produtos}
+        onFechar={() => setVendaProdutos(false)}
+    />
+)}
         {vendaDeletar && <Dialog open >
             <DialogTitle>Confirmação de exclusão</DialogTitle>
             <DialogContent>
@@ -52,7 +59,6 @@ export default function Tabela(props) {
                 <Button onClick={() => setVendaDeletar(null)}>Cancelar</Button>
             </DialogActions>
         </Dialog>}
-        <Button onClick={buscarNomes}>so pra testar</Button>
         <Table>
             <TableHead>
                 <TableRow>
@@ -101,6 +107,7 @@ export default function Tabela(props) {
                             </TableCell>
                             <TableCell>{quantidadeTotal}</TableCell>
                             <TableCell>{valorFormatado}</TableCell>
+                            <TableCell><Button onClick={()=>setVendaProdutos(venda.id)}>Ver produtos</Button></TableCell>
                         </TableRow>
                     );
                 })}
