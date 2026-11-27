@@ -40,12 +40,12 @@ export default function Tabela(props) {
 
     return <>
         {vendaProdutos && (
-    <Produtos
-        venda={vendaProdutos}
-        produtos={produtos}
-        onFechar={() => setVendaProdutos(false)}
-    />
-)}
+            <Produtos
+                venda={vendaProdutos}
+                produtos={produtos}
+                onFechar={() => setVendaProdutos(false)}
+            />
+        )}
         {vendaDeletar && <Dialog open >
             <DialogTitle>Confirmação de exclusão</DialogTitle>
             <DialogContent>
@@ -69,6 +69,7 @@ export default function Tabela(props) {
                     <TableCell>Quantidade de itens</TableCell>
                     <TableCell>Total</TableCell>
                     <TableCell>Produtos</TableCell>
+                    <TableCell>Ação</TableCell>
                 </TableRow>
             </TableHead>
             <TableBody>
@@ -91,13 +92,12 @@ export default function Tabela(props) {
                         const precoUnitario = Number(produtoInfo?.valor) || 0;
                         const quantidade = Number(item.quantidade) || 0;
                         return acc + precoUnitario * quantidade;
-                    }, 0);
+                    }, 0)
 
                     let valorFormatado = valorTotal.toLocaleString("pt-BR", {
                         style: "currency",
                         currency: "BRL",
-                    });
-                    console.log(valorTotal)
+                    })
                     return (
                         <TableRow key={venda.id}>
                             <TableCell>{venda.id}</TableCell>
@@ -107,7 +107,14 @@ export default function Tabela(props) {
                             </TableCell>
                             <TableCell>{quantidadeTotal}</TableCell>
                             <TableCell>{valorFormatado}</TableCell>
-                            <TableCell><Button onClick={()=>setVendaProdutos(venda.id)}>Ver produtos</Button></TableCell>
+                            <TableCell><Button onClick={() => setVendaProdutos(venda.id)}>Ver produtos</Button></TableCell>
+                            <TableCell><IconButton onClick={()=>props.onEditar(venda.id)}>
+                                <EditSquareIcon />
+                                </IconButton>
+                                <IconButton onClick={()=>setVendaDeletar(venda)}>
+                                <DeleteIcon />
+                                </IconButton>
+                            </TableCell>
                         </TableRow>
                     );
                 })}

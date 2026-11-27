@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import api from "../../services/api"
 import { Box, Button, LinearProgress, Stack, TextField } from "@mui/material"
 import Tabela from "./tabela"
+import AdicionarEditar from "./adicionarEditar"
 
 export default function vendas() {
     const [vendas, setVendas] = useState([])
@@ -9,11 +10,11 @@ export default function vendas() {
     const [pagina, setPagina] = useState(1)
     const [vendaPesquisar, setVendaPesquisar] = useState(null)
     const [showCadastroEditar, setShowCadastroEditar] = useState(false)
-    const [vendaEditar, setVendaEditar] = useState(false)
+    const [vendaEditar, setVendaEditar] = useState(null)
     async function BuscarBanco() {
         let params = { _page: pagina, _per_page: 5 }
         if(vendaPesquisar){
-             params["nome:contains"]=vendaPesquisar;
+             params["id:contains"]=vendaPesquisar;
         }
         try{
         let retorno = await api.get("/vendas", { params: params })
@@ -87,6 +88,11 @@ export default function vendas() {
         
     }
     return <>
+    {showCadastroEditar&&<AdicionarEditar venda={vendaEditar}
+                                          enviar={enviar}
+                                          cancelar={()=>{setShowCadastroEditar(false);
+                                                        setVendaEditar(null)
+                                                    }}/>} 
     <Stack direction={"row"} sx={{justifyContent:"space-between", alignItems:"end"}}>
         <Stack><h1>vendas</h1>
         <Button onClick={()=>setShowCadastroEditar(true)}>Adicionar venda</Button>
