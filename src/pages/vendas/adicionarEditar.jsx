@@ -1,81 +1,189 @@
 import { Autocomplete, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, TextField } from "@mui/material";
 import api from "../../services/api";
 import { useEffect, useState } from "react";
-import AddIcon from '@mui/icons-material/Add';
 import RemoveIcon from '@mui/icons-material/Remove';
 
 export default function AdicionarEditar(props) {
     const [clientes, setClientes] = useState([])
     const [produtos, setProdutos] = useState([])
-    const [produtosEscolhidos, setProdutosEscolhidos] = useState([])
+
+    const [clienteControlado, setClienteControlado] = useState(null)
+    const [dataControlada, setDataControlada] = useState(props.venda?.data ? props.venda.data.slice(0, 10) : "")
+    const [itensControlados, setItensControlados] = useState([])
+
+    function limite(novaQtd, produto) {
+        const estoqueMax = produto?.estoque ?? 1
+        if (estoqueMax <= 0) return 0
+
+        const numero = Number(novaQtd)
+        if (Number.isNaN(numero) || numero < 1) return 1
+        if (numero > estoqueMax) return estoqueMax
+        return Math.floor(numero)
+    }
 
     useEffect(() => {
         async function buscarBanco() {
             try {
-                let clientes = await api.get(`/clientes/`)
-                let produtos = await api.get(`/produtos/`)
-                setClientes(clientes.data)
-                setProdutos(produtos.data)
+                let resClientes = await api.get(`/clientes/`)
+                let resProdutos = await api.get(`/produtos/`) 
+                let listaClientes = resClientes.data
+                let listaProdutos = resProdutos.data
+
+                setClientes(listaClientes)
+                setProdutos(listaProdutos)
+
+                if (props.venda) {
+                    let clienteEncontrado = listaClientes.find(c => c.id == props.venda.idCliente) || null
+                    setClienteControlado(clienteEncontrado)
+                    setDataControlada(props.venda.data ? props.venda.data.slice(0, 10) : "")
+
+                    let itensCarregados = (props.venda.produtos || []).map(item => {
+                        let produtoEncontrado = listaProdutos.find(p => p.id == item.idProduto) || null
+                        return {
+                            produto: produtoEncontrado,
+                            quantidade: limite(item.quantidade || 1, produtoEncontrado)
+                        }
+                    })
+                    setItensControlados(itensCarregados)
+                } else {
+                    setClienteControlado(null)
+                    setDataControlada("")
+                    setItensControlados([{ produto: null, quantidade: 1 }])
+                }
             } catch (erro) {
                 console.log(erro.name)
             }
         }
-        buscarBanco();
-    }, []);
+        buscarBanco()
+    }, [props.venda])
 
     function adicionarProduto() {
-        let novosProdutos = [...produtosEscolhidos, null]
-        setProdutosEscolhidos(novosProdutos)
+        setItensControlados([...itensControlados, { produto: null, quantidade: 1 }])
     }
 
-    function alterarProduto(indice, novoValor) {
-        let novosProdutos = [...produtosEscolhidos]
-        novosProdutos[indice] = novoValor
-        setProdutosEscolhidos(novosProdutos)
+    function alterarProduto(indice, novoProduto) {
+        let novosItens = [...itensControlados]
+        const qtdAtual = novosItens[indice].quantidade
+        novosItens[indice] = {
+            ...novosItens[indice],
+            produto: novoProduto,
+            quantidade: limite(qtdAtual, novoProduto)
+        };
+        setItensControlados(novosItens);
+    }
+
+    function alterarQuantidade(indice, novaQuantidade) {
+        let novosItens = [...itensControlados];
+        const produtoAtual = novosItens[indice].produto
+        novosItens[indice] = {
+            ...novosItens[indice],
+            quantidade: limite(novaQuantidade, produtoAtual)
+        };
+        setItensControlados(novosItens)
     }
 
     function removerProduto(indiceExcluir) {
-        let novosProdutos = produtosEscolhidos.filter(function (valorElemento, indice) {
-            return indice != indiceExcluir
-        })
-        setProdutosEscolhidos(novosProdutos)
+        let novosItens = itensControlados.filter((_, indice) => indice != indiceExcluir)
+        setItensControlados(novosItens)
+    }
+
+    function enviar() {
+        let produtos = itensControlados
+            .filter(item => item.produto != null)
+            .map(item => ({
+                idProduto: item.produto.id,
+                quantidade: limite(item.quantidade, item.produto)
+            }))
+
+        let venda = {
+            idCliente: clienteControlado ? clienteControlado.id : "",
+            produtos: produtos,
+            data: dataControlada ? new Date(dataControlada).toISOString() : new Date().toISOString()
+        }
+
+        if (props.venda?.id) {
+            venda.id = props.venda.id
+        }
+
+        props.onEnviar(venda)
     }
 
     return (
-        <>
-            <Dialog open fullWidth>
-                <DialogTitle>Editar venda {props.venda?.id}</DialogTitle>
+        <Dialog open fullWidth>
+            <form action={enviar}>
+                <DialogTitle>
+                    {props.venda ? `Editar venda ${props.venda.id}` : "Cadastrar nova venda"}
+                </DialogTitle>
+
                 <DialogContent>
                     <Autocomplete
                         options={clientes}
+                        value={clienteControlado}
+                        onChange={(_, novoValor) => setClienteControlado(novoValor)}
+                        isOptionEqualToValue={(option, value) => option?.id === value?.id}
                         getOptionLabel={(option) => option?.nome || ""}
-                        renderInput={(params) => <TextField {...params} label="Cliente" />}
+                        renderInput={(params) => <TextField {...params} label="Cliente" required />}
                     />
 
                     <br />
 
-                    <div>
-                        <span>Produtos: </span>
-                        <IconButton type="button" onClick={adicionarProduto}><AddIcon/></IconButton>
-                    </div>
+                    <TextField
+                        label="Data"
+                        type="date"
+                        fullWidth
+                        InputLabelProps={{ shrink: true }}
+                        value={dataControlada}
+                        onChange={(evento) => setDataControlada(evento.target.value)}
+                    />
 
-                    {produtosEscolhidos.map((produto, indice) => (
-                        <div key={indice} style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "8px" }}>
-                            <Autocomplete
-                                fullWidth
-                                options={produtos}
-                                value={produto}
-                                onChange={(_, novoValor) => alterarProduto(indice, novoValor)}
-                                getOptionLabel={(option) => option?.nome || ""}
-                                renderInput={(params) => <TextField {...params} label="Produto" />}
-                            />
-                            <IconButton type="button" onClick={() => removerProduto(indice)}><RemoveIcon/></IconButton>
-                        </div>
-                    ))}
+                    <br /><br />
+
+                    <span>Produtos: </span>
+                    {itensControlados.map((item, indice) => {
+                        const estoqueMax = item.produto?.estoque;
+                        const semProduto = !item.produto;
+
+                        return (
+                            <div key={indice} style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "8px" }}>
+                                <Autocomplete
+                                    fullWidth
+                                    options={produtos}
+                                    value={item.produto}
+                                    onChange={(_, novoValor) => alterarProduto(indice, novoValor)}
+                                    isOptionEqualToValue={(option, value) => option?.id === value?.id}
+                                    getOptionLabel={(option) => option?.nome || ""}
+                                    renderInput={(params) => <TextField {...params} label="Produto" />}
+                                />
+                                <TextField
+                                    label="Qtd"
+                                    type="number"
+                                    disabled={semProduto || estoqueMax <= 0}
+                                    style={{ width: "100px" }}
+                                    value={item.quantidade}
+                                    helperText={item.produto ? `Est.: ${estoqueMax}` : ""}
+                                    onChange={(evento) => alterarQuantidade(indice, evento.target.value)}
+                                    inputProps={{
+                                        min: 1,
+                                        max: estoqueMax ?? 1
+                                    }}
+                                />
+                                <IconButton type="button" onClick={() => removerProduto(indice)}>
+                                    <RemoveIcon />
+                                </IconButton>
+                            </div>
+                        );
+                    })}
+
+                    <div style={{ marginTop: "8px" }}>
+                        <Button type="button" onClick={adicionarProduto}>Adicionar Produto</Button>
+                    </div>
                 </DialogContent>
+
                 <DialogActions>
+                    <Button color="error" type="button" onClick={props.onCancelar}>Cancelar</Button>
+                    <Button type="submit">Enviar</Button>
                 </DialogActions>
-            </Dialog>
-        </>
+            </form>
+        </Dialog>
     );
 }
