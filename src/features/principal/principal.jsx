@@ -1,5 +1,5 @@
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router"
-import Menu from "../menu/Menu"
+import Menu, { Login } from "../menu/Menu"
 import Clientes from "../../pages/clientes/index.jsx"
 import Produtos from "../../pages/produtos/index.jsx"
 import Vendas from "../../pages/vendas/index.jsx"
@@ -15,23 +15,32 @@ function RotaSegura(props){
         return <Navigate to="/" replace />
     }
 }
+
+function servidorIndisponivel(erro){
+    const status = erro?.response?.status
+    return !erro?.response || erro?.code === "ERR_NETWORK" || [502, 503, 504].includes(status)
+}
+
 export default function Principal(){
     const [carregando, setCarregando] = useState(true)
     const local =  useLocation()
     const [usuario, setUsuario] = useState(null)
+    const [erroConexao, setErroConexao] = useState("")
     async function logar(user){
         try{
           let retorno = await api.post("/auth/login/", user);
           console.log(retorno.data)
           await verificarAutenticacao()
          
-          return true
+          return { ok: true }
 
         }
         catch(erro){
-            console.log("ou deu erro ou o login ta errado")
-            console.log(erro.name)
-            return false
+            console.log("erro:", erro.code, erro.response?.status, erro)
+            if (servidorIndisponivel(erro)) {
+                return { ok: false, mensagem: "Não foi possível conectar ao servidor. Verifique se ele está ligado e tente novamente." }
+            }
+            return { ok: false, mensagem: "Usuario ou senha incorreto" }
         }
 
     }
@@ -49,11 +58,17 @@ export default function Principal(){
         try {
             let retorno = await api.get("/auth/me")
             setUsuario(retorno.data)
+            setErroConexao("")
         }
 
         catch (erro) {
-            console.log(erro.name)
+            console.log("erro:", erro.code, erro.response?.status, erro)
             setUsuario(null)
+            if (servidorIndisponivel(erro)) {
+                setErroConexao("Não foi possível conectar ao servidor. Verifique se ele está ligado.")
+            } else {
+                setErroConexao("")
+            }
         }
         finally {
             setCarregando(false)
@@ -70,10 +85,11 @@ export default function Principal(){
     }
 
 
-    return<><Menu usuario={usuario} onLogar={logar} logOut={logOut}/>
+    return<><Menu usuario={usuario} onLogar={logar} logOut={logOut} erroConexao={erroConexao}/>
     
     <Routes>
         <Route index element={<Home />}/>
+        <Route path="/login" element={<Login/>}/>
 
         <Route element={<RotaSegura usuario={usuario}/>}>
         <Route path="/Clientes" element={<Clientes/>}/>

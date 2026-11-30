@@ -45,6 +45,20 @@ export default function vendas() {
     //excluir
     async function deletar(id) {
         try {
+            let resVenda = await api.get(`/vendas/${id}`)
+            let vendaExcluida = resVenda.data
+
+            if (vendaExcluida?.produtos?.length) {
+                await Promise.all(vendaExcluida.produtos.map(async (item) => {
+                    let resProd = await api.get(`/produtos/${item.idProduto}`)
+                    let prod = resProd.data
+                    return api.put(`/produtos/${prod.id}`, {
+                        ...prod,
+                        estoque: Number(prod.estoque) + Number(item.quantidade)
+                    })
+                }))
+            }
+
             let retorno = await api.delete(`/vendas/${id}`)
         }
         catch (erro) {
@@ -56,25 +70,74 @@ export default function vendas() {
     }
     //enviar cadastro ou editar
     async function enviar(venda) {
-        //enviar
-        try {
-            if (venda.id) {
-                console.log("tem id")
-                let retorno = await api.put(`/vendas/${venda.id}`, venda)
+    try {
+        if (venda.id) {
+            const vendaAnterior = vendaEditar?.id == venda.id
+                ? vendaEditar
+                : (await api.get(`/vendas/${venda.id}`)).data
 
-            } else {
-                let retorno = await api.post(`/vendas`, venda)
-                console.log("não tem id")
+            const mapaAntigos = new Map()
+            ;(vendaAnterior?.produtos || []).forEach(item => {
+                mapaAntigos.set(item.idProduto, (mapaAntigos.get(item.idProduto) || 0) + Number(item.quantidade))
+            })
+
+            const mapaNovos = new Map()
+            ;(venda.produtos || []).forEach(item => {
+                mapaNovos.set(item.idProduto, (mapaNovos.get(item.idProduto) || 0) + Number(item.quantidade))
+            })
+
+            const idsProdutos = new Set([...mapaAntigos.keys(), ...mapaNovos.keys()])
+            const produtosAtualizados = []
+
+            for (const idProd of idsProdutos) {
+                const resProd = await api.get(`/produtos/${idProd}`)
+                const prod = resProd.data
+                const qtdAntiga = mapaAntigos.get(idProd) || 0
+                const qtdNova = mapaNovos.get(idProd) || 0
+                const diferenca = qtdNova - qtdAntiga
+                const novoEstoque = Number(prod.estoque) - diferenca
+
+                if (novoEstoque < 0) {
+                    throw new Error(`Estoque insuficiente para ${prod.nome}`)
+                }
+
+                produtosAtualizados.push({
+                    ...prod,
+                    estoque: novoEstoque
+                })
             }
-        } catch (erro) {
-            alert("não foi possivel enviar dados, " + erro.name)
+
+            await api.put(`/vendas/${venda.id}`, venda)
+
+            await Promise.all(produtosAtualizados.map(prod =>
+                api.put(`/produtos/${prod.id}`, prod)
+            ))
+        } else {
+            const atuais = await Promise.all(
+                venda.produtos.map(i => api.get(`/produtos/${i.idProduto}`).then(r => r.data))
+            )
+            atuais.forEach((p, k) => {
+                if (Number(p.estoque) < venda.produtos[k].quantidade)
+                    throw new Error(`Estoque insuficiente para ${p.nome}`)
+            })
+
+            await api.post("/vendas", venda)
+
+            await Promise.all(atuais.map((p, k) =>
+                api.put(`/produtos/${p.id}`, {
+                    ...p,
+                    estoque: Number(p.estoque) - venda.produtos[k].quantidade
+                })
+            ))
         }
-        finally {
-            setVendaEditar(null)
-            setShowCadastroEditar(false)
-            BuscarBanco()
-        }
+    } catch (erro) {
+        alert("não foi possivel enviar dados, " + (erro.message || erro.name))
+    } finally {
+        setVendaEditar(null)
+        setShowCadastroEditar(false)
+        BuscarBanco()
     }
+}
 
     //iniciar edição
     async function iniciarEdicao(id) {

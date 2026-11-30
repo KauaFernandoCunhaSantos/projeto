@@ -20,7 +20,7 @@ export default function Tabela(props) {
             setClientes(nomes)
             console.log(nomes)
         } catch (erro) {
-            console.log(erro.nome)
+            console.log(erro.name || erro.message)
         }
 
     }

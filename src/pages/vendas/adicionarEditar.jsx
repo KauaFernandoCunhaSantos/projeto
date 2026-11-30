@@ -1,4 +1,4 @@
-import { Autocomplete, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, TextField } from "@mui/material";
+import { Autocomplete, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, TextField, Typography } from "@mui/material";
 import api from "../../services/api";
 import { useEffect, useState } from "react";
 import RemoveIcon from '@mui/icons-material/Remove';
@@ -11,8 +11,19 @@ export default function AdicionarEditar(props) {
     const [dataControlada, setDataControlada] = useState(props.venda?.data ? props.venda.data.slice(0, 10) : "")
     const [itensControlados, setItensControlados] = useState([])
 
+    const total = itensControlados.reduce(
+        (acc, i) => acc + (i.produto ? Number(i.produto.valor) * i.quantidade : 0), 0)
+
+    function getEstoqueDisponivel(produto) {
+        if (!produto) return 0
+        const estoqueAtual = Number(produto.estoque) || 0
+        const itemOriginal = props.venda?.produtos?.find(item => item.idProduto == produto.id)
+        const qtdJaReservadaNaVenda = Number(itemOriginal?.quantidade) || 0
+        return estoqueAtual + qtdJaReservadaNaVenda
+    }
+
     function limite(novaQtd, produto) {
-        const estoqueMax = produto?.estoque ?? 1
+        const estoqueMax = produto ? getEstoqueDisponivel(produto) : 1
         if (estoqueMax <= 0) return 0
 
         const numero = Number(novaQtd)
@@ -25,7 +36,7 @@ export default function AdicionarEditar(props) {
         async function buscarBanco() {
             try {
                 let resClientes = await api.get(`/clientes/`)
-                let resProdutos = await api.get(`/produtos/`) 
+                let resProdutos = await api.get(`/produtos/`)
                 let listaClientes = resClientes.data
                 let listaProdutos = resProdutos.data
 
@@ -39,9 +50,11 @@ export default function AdicionarEditar(props) {
 
                     let itensCarregados = (props.venda.produtos || []).map(item => {
                         let produtoEncontrado = listaProdutos.find(p => p.id == item.idProduto) || null
+                        const maxPermitido = produtoEncontrado ? getEstoqueDisponivel(produtoEncontrado) : 1
+                        const qtdInicial = item.quantidade || 1
                         return {
                             produto: produtoEncontrado,
-                            quantidade: limite(item.quantidade || 1, produtoEncontrado)
+                            quantidade: limite(Math.min(qtdInicial, maxPermitido), produtoEncontrado)
                         }
                     })
                     setItensControlados(itensCarregados)
@@ -94,6 +107,9 @@ export default function AdicionarEditar(props) {
                 idProduto: item.produto.id,
                 quantidade: limite(item.quantidade, item.produto)
             }))
+            if (!clienteControlado) { alert("Selecione um cliente"); return }
+if (produtos.length === 0) { alert("Inclua ao menos um produto"); return }
+if (produtos.some(p => p.quantidade <= 0)) { alert("A quantidade deve ser maior que zero"); return }
 
         let venda = {
             idCliente: clienteControlado ? clienteControlado.id : "",
@@ -104,6 +120,7 @@ export default function AdicionarEditar(props) {
         if (props.venda?.id) {
             venda.id = props.venda.id
         }
+        
 
         props.onEnviar(venda)
     }
@@ -140,12 +157,13 @@ export default function AdicionarEditar(props) {
 
                     <span>Produtos: </span>
                     {itensControlados.map((item, indice) => {
-                        const estoqueMax = item.produto?.estoque;
+                        const estoqueMax = item.produto ? getEstoqueDisponivel(item.produto) : undefined;
                         const semProduto = !item.produto;
 
                         return (
                             <div key={indice} style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "8px" }}>
                                 <Autocomplete
+                                getOptionDisabled={(o) => getEstoqueDisponivel(o) <= 0 || itensControlados.some(i => i.produto?.id === o.id)}
                                     fullWidth
                                     options={produtos}
                                     value={item.produto}
@@ -177,6 +195,9 @@ export default function AdicionarEditar(props) {
                     <div style={{ marginTop: "8px" }}>
                         <Button type="button" onClick={adicionarProduto}>Adicionar Produto</Button>
                     </div>
+                    <Typography fontWeight="bold">
+                        Total: {total.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                    </Typography>
                 </DialogContent>
 
                 <DialogActions>

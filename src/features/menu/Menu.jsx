@@ -29,7 +29,7 @@ export function Login(props) {
                 </Typography>
                 </DialogContent>
                 <DialogActions>
-                    |<Button color="info">Criar cadastro</Button><Button color="info" type="submit">Enviar</Button>
+                    <Button color="info" type="submit">Enviar</Button>
                 </DialogActions>
             </form>
 
@@ -39,28 +39,29 @@ export function Login(props) {
 }
 
 export default function Menu(props) {
-    const [showLogin, setShowLogin] = useState(false)
+    const [showLogin, setShowLogin] = useState(!props.usuario)
     const [mensagemErro, setMensagemErro] = useState("")
 
 
         async function enviarLogin(usuario){
         console.log(usuario)
         
-        const loginComSucesso = await props.onLogar(usuario)
+        const resultado = await props.onLogar(usuario)
         
-        if (loginComSucesso) {
+        if (resultado.ok) {
+            setMensagemErro("")
             setShowLogin(false) 
         } else {
-            setMensagemErro("Usuario ou senha incorreto")
+            setMensagemErro(resultado.mensagem)
         }
     }
     
 
 
     return <>
-        {showLogin && <Login onEnviar={enviarLogin} mensagemErro={mensagemErro}/>}
+        {showLogin && <Login onEnviar={enviarLogin} mensagemErro={mensagemErro || props.erroConexao}/>}
         <Box sx={{ flexGrow: 1, justifyContent: "space-around" }}>
-            <AppBar position="static" color="warning">
+            <AppBar position="static">
                 <Toolbar sx={{ display: "flex", justifyContent: "space-between", pr: "10vh" }}>
 
                     <Box sx={{ display: "flex", flexDirection: "row" }}>
@@ -74,6 +75,7 @@ export default function Menu(props) {
                         </>
                         }
                     </Box>
+                    {props.erroConexao && <Typography color="error">{props.erroConexao}</Typography>}
                     {props.usuario?<Button color="inherit" variant="text" size="large" onClick={() => {props.logOut()}}>Sair</Button>:
                     <Button color="inherit" variant="text" size="large" onClick={() => setShowLogin(true)}>Login</Button>}
 
@@ -82,4 +84,3 @@ export default function Menu(props) {
         </Box>
     </>
 }
-
