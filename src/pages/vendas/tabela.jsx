@@ -107,11 +107,11 @@ export default function Tabela(props) {
                             </TableCell>
                             <TableCell>{quantidadeTotal}</TableCell>
                             <TableCell>{valorFormatado}</TableCell>
-                            <TableCell><Button onClick={() => setVendaProdutos(venda.id)}>Ver produtos</Button></TableCell>
-                            <TableCell><IconButton onClick={()=>props.onEditar(venda.id)}>
+                            <TableCell><Button onClick={() => setVendaProdutos(venda.id)} color="info">Ver produtos</Button></TableCell>
+                            <TableCell><IconButton onClick={()=>props.onEditar(venda.id)} color="info">
                                 <EditSquareIcon />
                                 </IconButton>
-                                <IconButton onClick={()=>setVendaDeletar(venda)}>
+                                <IconButton onClick={()=>setVendaDeletar(venda)} color="warning">
                                 <DeleteIcon />
                                 </IconButton>
                             </TableCell>

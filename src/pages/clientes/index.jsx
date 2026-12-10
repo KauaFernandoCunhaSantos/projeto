@@ -103,7 +103,7 @@ export default function Clientes() {
         />}
     <Stack direction={"row"} sx={{justifyContent:"space-between", alignItems:"end"}}>
         <Stack><h1>Clientes</h1>
-        <Button onClick={()=>setShowCadastroEditar(true)}>Adicionar Cliente</Button>
+        <Button onClick={()=>setShowCadastroEditar(true)} color="info">Adicionar Cliente</Button>
         </Stack>
         <form action={onPesquisar}>
         <TextField label="Pesquisar" variant="standard" name="cliente"/>

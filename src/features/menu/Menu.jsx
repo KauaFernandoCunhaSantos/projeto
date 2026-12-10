@@ -3,13 +3,20 @@ import { Link } from "react-router";
 import { useState } from "react";
 //import { useNavigate } from "react-router";
 
-export function Login(props) {
+ export function Login(props) {
+    const [criarUsuario, setCriarUsuario] = useState(false)
     function enviar(formData) {
+        
         let usuario = {
             username: formData.get("usuario"),
             password: formData.get("senha")
 
         }
+        if(criarUsuario){
+            usuario.criar = true
+            setCriarUsuario(false)
+        }
+        
         // console.log(formData.get("senha"))
         //conso le.log(usuario)
         props.onEnviar(usuario)
@@ -29,7 +36,8 @@ export function Login(props) {
                 </Typography>
                 </DialogContent>
                 <DialogActions>
-                    <Button color="info" type="submit">Enviar</Button>
+                    <Button color="info" type="Button" onClick={()=>setCriarUsuario(criarUsuario?false:true)}>{criarUsuario?"Cancelar":"Adicionar Usuario"}</Button>
+                    <Button color="info" type="submit">{criarUsuario?"Criar":"Entrar"}</Button>
                 </DialogActions>
             </form>
 
@@ -50,7 +58,6 @@ export default function Menu(props) {
         
         if (resultado.ok) {
             setMensagemErro("")
-            setShowLogin(false) 
         } else {
             setMensagemErro(resultado.mensagem)
         }
@@ -76,8 +83,12 @@ export default function Menu(props) {
                         }
                     </Box>
                     {props.erroConexao && <Typography color="error">{props.erroConexao}</Typography>}
+                    <Stack direction={"row"} sx={{display:"flex",alignContent:"flex-end", justifyContent:"flex-end", alignItems:"center"}}>
+                        {props.usuario&&<Typography>Bem vindo, {props.usuario?.username}!</Typography>}
                     {props.usuario?<Button color="inherit" variant="text" size="large" onClick={() => {props.logOut()}}>Sair</Button>:
                     <Button color="inherit" variant="text" size="large" onClick={() => setShowLogin(true)}>Login</Button>}
+                    </Stack>
+
 
                 </Toolbar>
             </AppBar>

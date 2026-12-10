@@ -34,7 +34,7 @@ export default function CadastroEditar(props){
                     
                         <Stack>
                          <TextField label="Nome" variant="standard" type="text"  required value={nome} onChange={(evento)=>setNome(evento.target.value)}/>
-                         <TextField label="cpf" variant="standard" type="text" required value={cpf} onChange={(evento)=>setCpf(evento.target.value)} error={Number.isNaN(Number(cpf))||(cpf.length!=11&&cpf.length>0)}/>
+                         <TextField label="cpf" variant="standard" type="text" required value={cpf} onChange={(evento)=>setCpf(evento.target.value)} error={Number.isNaN(Number(cpf))||(cpf.length!=11&&cpf.length>0)} placeholder="Somente numeros "/>
                         </Stack>
                     
                 

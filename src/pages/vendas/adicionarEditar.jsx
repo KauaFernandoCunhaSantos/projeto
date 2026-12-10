@@ -1,4 +1,4 @@
-import { Autocomplete, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, TextField, Typography } from "@mui/material";
+import { Autocomplete, Button, createFilterOptions, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, TextField, Typography } from "@mui/material";
 import api from "../../services/api";
 import { useEffect, useState } from "react";
 import RemoveIcon from '@mui/icons-material/Remove';
@@ -125,6 +125,9 @@ if (produtos.some(p => p.quantidade <= 0)) { alert("A quantidade deve ser maior 
         props.onEnviar(venda)
     }
 
+    const filtro = createFilterOptions({
+                            limit: 5
+                        })
     return (
         <Dialog open fullWidth>
             <form action={enviar}>
@@ -139,6 +142,7 @@ if (produtos.some(p => p.quantidade <= 0)) { alert("A quantidade deve ser maior 
                         onChange={(_, novoValor) => setClienteControlado(novoValor)}
                         isOptionEqualToValue={(option, value) => option?.id === value?.id}
                         getOptionLabel={(option) => option?.nome || ""}
+                          filterOptions = {filtro}
                         renderInput={(params) => <TextField {...params} label="Cliente" required />}
                     />
 
@@ -148,7 +152,7 @@ if (produtos.some(p => p.quantidade <= 0)) { alert("A quantidade deve ser maior 
                         label="Data"
                         type="date"
                         fullWidth
-                        InputLabelProps={{ shrink: true }}
+                       
                         value={dataControlada}
                         onChange={(evento) => setDataControlada(evento.target.value)}
                     />
@@ -159,6 +163,7 @@ if (produtos.some(p => p.quantidade <= 0)) { alert("A quantidade deve ser maior 
                     {itensControlados.map((item, indice) => {
                         const estoqueMax = item.produto ? getEstoqueDisponivel(item.produto) : undefined;
                         const semProduto = !item.produto;
+                        
 
                         return (
                             <div key={indice} style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "8px" }}>
@@ -167,6 +172,7 @@ if (produtos.some(p => p.quantidade <= 0)) { alert("A quantidade deve ser maior 
                                     fullWidth
                                     options={produtos}
                                     value={item.produto}
+                                    filterOptions = {filtro}
                                     onChange={(_, novoValor) => alterarProduto(indice, novoValor)}
                                     isOptionEqualToValue={(option, value) => option?.id === value?.id}
                                     getOptionLabel={(option) => option?.nome || ""}
@@ -178,12 +184,13 @@ if (produtos.some(p => p.quantidade <= 0)) { alert("A quantidade deve ser maior 
                                     disabled={semProduto || estoqueMax <= 0}
                                     style={{ width: "100px" }}
                                     value={item.quantidade}
+                                    
                                     helperText={item.produto ? `Est.: ${estoqueMax}` : ""}
                                     onChange={(evento) => alterarQuantidade(indice, evento.target.value)}
-                                    inputProps={{
-                                        min: 1,
-                                        max: estoqueMax ?? 1
-                                    }}
+                                    
+                                        min={1}
+                                        max={estoqueMax ?? 1}
+                                    
                                 />
                                 <IconButton type="button" onClick={() => removerProduto(indice)}>
                                     <RemoveIcon />
@@ -202,7 +209,7 @@ if (produtos.some(p => p.quantidade <= 0)) { alert("A quantidade deve ser maior 
 
                 <DialogActions>
                     <Button color="error" type="button" onClick={props.onCancelar}>Cancelar</Button>
-                    <Button type="submit">Enviar</Button>
+                    <Button type="submit" color="info">Enviar</Button>
                 </DialogActions>
             </form>
         </Dialog>
